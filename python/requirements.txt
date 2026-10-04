@@ -1,0 +1,14 @@
+# Core
+numpy>=1.24
+scikit-learn>=1.3
+
+# Embeddings — pick ONE block:
+
+# OPTION A: Local / free (no API key needed)
+sentence-transformers>=2.7
+
+# OPTION B: OpenAI (comment out sentence-transformers above)
+# openai>=1.30
+
+# Dimensionality reduction
+umap-learn>=0.5       # preferred; falls back to PCA if missing

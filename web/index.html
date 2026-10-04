@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shapes of Thoughts</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@300;400;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:      #000000;
+    --surface: rgba(255,255,255,0.04);
+    --border:  rgba(255,255,255,0.08);
+    --text:    #e8e4dc;
+    --muted:   rgba(232,228,220,0.45);
+    --accent:  #ffffff;
+    --accent2: #a0c8f0;
+    --accent3: #f0a0c8;
+    --node-default: #ffffff;
+    --edge-default: rgba(255,255,255,0.38);
+    --mint: #5ff2bf;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  canvas { display: block; }
+
+  /* ── HUD ───────────────────────────────────────── */
+  #hud {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  /* title */
+  #title-block {
+    position: absolute;
+    top: 180px; left: 28px;
+    pointer-events: none;
+    z-index: 14;
+  }
+  #title-block h1 {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  #title-block h2 {
+    font-family: 'Space Mono', monospace;
+    font-size: 50px;
+    font-weight: 300;
+    letter-spacing: 0.01em;
+    color: #f2f2f2;
+    line-height: 1.08;
+    margin-top: 4px;
+    text-transform: lowercase;
+  }
+
+  /* topology switcher */
+  #topology-controls {
+    position: absolute;
+    bottom: 22px; left: 20px;
+    pointer-events: all;
+    display: none;
+    flex-direction: row;
+    gap: 4px;
+    z-index: 14;
+  }
+  #topology-controls label {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 2px;
+    display: block;
+  }
+  .topo-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 8px 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    backdrop-filter: blur(8px);
+  }
+  .topo-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .topo-btn.active {
+    background: rgba(200,240,160,0.10);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* info panel */
+  #info-panel {
+    position: absolute;
+    top: 32px; right: 36px;
+    width: 280px;
+    background: rgba(8,8,16,0.85);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(16px);
+    padding: 20px;
+    pointer-events: all;
+    transform: translateX(340px);
+    transition: transform 0.35s cubic-bezier(0.16,1,0.3,1);
+  }
+  #info-panel.visible { transform: translateX(0); }
+  #info-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--accent);
+    line-height: 1.2;
+    margin-bottom: 10px;
+  }
+  #info-body {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    line-height: 1.7;
+    color: var(--muted);
+    word-break: break-word;
+  }
+  #info-connections {
+    margin-top: 14px;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+  }
+  #info-connections h4 {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .conn-item {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--accent2);
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 3px;
+  }
+  .conn-label {
+    color: var(--muted);
+    font-size: 9px;
+    font-style: italic;
+  }
+
+  /* stats bar */
+  #stats-bar {
+    position: absolute;
+    bottom: 36px; right: 36px;
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    text-align: right;
+    line-height: 1.8;
+    pointer-events: none;
+    display: none;
+  }
+  .stat-val { color: var(--text); }
+
+  /* loading */
+  #loading {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    gap: 16px;
+    transition: opacity 0.6s;
+  }
+  #loading.hidden { opacity: 0; pointer-events: none; }
+  #loading-text {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .loading-bar {
+    width: 180px;
+    height: 1px;
+    background: var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .loading-bar::after {
+    content: '';
+    position: absolute;
+    left: -100%; top: 0;
+    width: 100%; height: 100%;
+    background: var(--accent);
+    animation: slide 1.4s ease-in-out infinite;
+  }
+  @keyframes slide { 0%{left:-100%} 100%{left:100%} }
+
+  /* hint */
+  #hint {
+    position: absolute;
+    bottom: 20px;
+    left: 50%; transform: translateX(-50%);
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(232,228,220,0.45);
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 14;
+  }
+
+  #camera-feed {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    object-fit: cover;
+    z-index: 1;
+    display: none;
+    filter: saturate(0.85) contrast(1.05) brightness(0.55);
+  }
+
+  #gesture-panel {
+    position: absolute;
+    top: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: all;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    background: rgba(8,8,16,0.45);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(10px);
+    padding: 7px 8px;
+    z-index: 20;
+  }
+  .gesture-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 7px 10px;
+    cursor: pointer;
+  }
+  .gesture-btn.active {
+    border-color: var(--accent2);
+    color: var(--accent2);
+    background: rgba(160,200,240,0.1);
+  }
+  #gesture-state {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    min-width: 160px;
+    text-transform: uppercase;
+  }
+
+  #topology-card {
+    position: absolute;
+    right: 32px;
+    top: 250px;
+    width: 190px;
+    z-index: 14;
+    pointer-events: none;
+    text-align: left;
+  }
+  #topology-card h3 {
+    font-size: 46px;
+    line-height: 0.95;
+    color: #f2f2f2;
+    font-weight: 300;
+    letter-spacing: -0.03em;
+    margin-bottom: 14px;
+  }
+  #mode-glyph {
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 10px;
+    color: #f2f2f2;
+    font-family: 'Space Mono', monospace;
+    font-size: 28px;
+  }
+  #mode-name {
+    font-family: 'Space Mono', monospace;
+    color: rgba(255,255,255,0.85);
+    font-size: 11px;
+    text-transform: lowercase;
+    margin-bottom: 4px;
+  }
+  #mode-desc {
+    font-family: 'Space Mono', monospace;
+    color: rgba(255,255,255,0.62);
+    font-size: 10px;
+    line-height: 1.3;
+    max-width: 180px;
+  }
+
+  #focus-brackets {
+    position: absolute;
+    left: 12px;
+    top: 340px;
+    width: 230px;
+    height: 170px;
+    pointer-events: none;
+    z-index: 13;
+  }
+  .corner {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-color: rgba(255,255,255,0.65);
+    border-style: solid;
+    border-width: 0;
+  }
+  .corner.tl { top: 0; left: 0; border-top-width: 2px; border-left-width: 2px; }
+  .corner.tr { top: 0; right: 0; border-top-width: 2px; border-right-width: 2px; }
+  .corner.bl { bottom: 0; left: 0; border-bottom-width: 2px; border-left-width: 2px; }
+  .corner.br { bottom: 0; right: 0; border-bottom-width: 2px; border-right-width: 2px; }
+
+  @media (max-width: 900px) {
+    #title-block { top: 170px; left: 22px; }
+    #title-block h2 { font-size: 26px; }
+    #topology-card { right: 18px; top: 252px; width: 155px; }
+    #topology-card h3 { font-size: 42px; }
+    #mode-glyph { width: 66px; height: 66px; font-size: 24px; }
+    #focus-brackets { top: 332px; width: 160px; height: 128px; left: 8px; }
+  }
+
+  /* no-data fallback */
+  #no-data {
+    display: none;
+    position: fixed;
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 200;
+    text-align: center;
+    padding: 40px;
+  }
+  #no-data.show { display: flex; }
+  #no-data h2 { font-size: 18px; font-weight: 300; }
+  #no-data p {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    line-height: 1.8;
+    color: var(--muted);
+    max-width: 480px;
+  }
+  #no-data code {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 2px 6px;
+    font-size: 10px;
+  }
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div id="loading-text">initialising thought space</div>
+  <div class="loading-bar"></div>
+</div>
+
+<div id="no-data">
+  <h2>No graph data found</h2>
+  <p>
+    Run the Python pipeline first to generate <code>graph.json</code>:<br><br>
+    <code>cd python</code><br>
+    <code>pip install -r requirements.txt</code><br>
+    <code>python extract_embeddings.py --vault ../sample_vault --local</code><br><br>
+    Then serve this folder:<br>
+    <code>cd ../web && python -m http.server 8080</code><br>
+    and open <code>http://localhost:8080</code>
+  </p>
+</div>
+
+<div id="hud">
+  <div id="title-block">
+    <h1>shapes of thoughts</h1>
+    <h2>exploring shapes<br>of thoughts</h2>
+  </div>
+
+  <div id="focus-brackets">
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+  </div>
+
+  <div id="topology-card">
+    <h3>Topologies<br>of Thoughts</h3>
+    <div id="mode-glyph">✶</div>
+    <div id="mode-name">mode: distributed</div>
+    <div id="mode-desc">notes in different clusters by topic</div>
+  </div>
+
+  <div id="gesture-panel">
+    <button id="ar-toggle" class="gesture-btn">start ar</button>
+    <button id="gestures-toggle" class="gesture-btn">enable gestures</button>
+    <div id="gesture-state">gesture: idle</div>
+  </div>
+
+  <div id="topology-controls">
+    <label>topology</label>
+    <button class="topo-btn active" data-topo="distributed">distributed</button>
+    <button class="topo-btn"        data-topo="radial">radial</button>
+    <button class="topo-btn"        data-topo="grid">grid</button>
+  </div>
+
+  <div id="info-panel">
+    <div id="info-title">—</div>
+    <div id="info-body"></div>
+    <div id="info-connections">
+      <h4>connections</h4>
+      <div id="conn-list"></div>
+    </div>
+  </div>
+
+  <div id="stats-bar">
+    <div>nodes <span class="stat-val" id="s-nodes">—</span></div>
+    <div>edges <span class="stat-val" id="s-edges">—</span></div>
+    <div>topology <span class="stat-val" id="s-topo">distributed</span></div>
+  </div>
+
+  <div id="hint">drag to rotate · scroll to zoom · click node to inspect</div>
+</div>
+
+<video id="camera-feed" autoplay playsinline muted></video>
+
+<!-- Three.js r128 via CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+
+<script>
+// ── state ──────────────────────────────────────────────────────────────────
+let graph = null;
+let currentTopo = 'distributed';
+let selectedNode = null;
+let arEnabled = false;
+let gesturesEnabled = false;
+let handDetector = null;
+let handCamera = null;
+let latestHands = [];
+let openPalmSince = 0;
+let prevWrist = null;
+let prevTwoHandDist = null;
+let lastPointingSelect = 0;
+let grabbedNodeIdx = null;
+let grabDepth = 0;
+let graphTurnPrev = null;
+let restPositions = [];
+let velocities = [];
+const edgeMeta = [];
+const dynamicLabels = [];
+const TOPOLOGY_COPY = {
+  distributed: { glyph: '✶', desc: 'notes in different clusters by topic' },
+  radial: { glyph: '◎', desc: 'one central thought connected to all others' },
+  grid: { glyph: '▦', desc: 'ideas arranged in a rigid lattice view' },
+};
+
+const nodeObjects  = [];   // THREE.Mesh per node
+const edgeObjects  = [];   // THREE.Line per edge
+const labelSprites = [];   // edge label sprites
+
+// ── scene setup ────────────────────────────────────────────────────────────
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x080810, 1);
+document.body.appendChild(renderer.domElement);
+renderer.domElement.style.position = 'fixed';
+renderer.domElement.style.inset = '0';
+renderer.domElement.style.zIndex = '2';
+
+const scene  = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.01, 100);
+camera.position.set(0, 0, 3.5);
+
+// ambient + point lights
+scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+const pLight = new THREE.PointLight(0xc8f0a0, 1.2, 20);
+pLight.position.set(2, 2, 2);
+scene.add(pLight);
+
+// ── orbit-style controls (manual, no OrbitControls dependency) ─────────────
+let isDragging = false, prevMouse = {x:0,y:0};
+let rotX = 0.1, rotY = 0;
+let zoom = 3.5;
+const pivot = new THREE.Group();
+scene.add(pivot);
+
+renderer.domElement.addEventListener('mousedown', e => { isDragging = true; prevMouse = {x:e.clientX, y:e.clientY}; });
+window.addEventListener('mouseup',   () => isDragging = false);
+window.addEventListener('mousemove', e => {
+  if (!isDragging) return;
+  rotY += (e.clientX - prevMouse.x) * 0.005;
+  rotX += (e.clientY - prevMouse.y) * 0.005;
+  rotX  = Math.max(-Math.PI/2, Math.min(Math.PI/2, rotX));
+  prevMouse = {x:e.clientX, y:e.clientY};
+});
+renderer.domElement.addEventListener('wheel', e => {
+  zoom = Math.max(1.2, Math.min(8, zoom + e.deltaY * 0.005));
+}, {passive:true});
+
+// touch support
+let lastTouch = null;
+renderer.domElement.addEventListener('touchstart', e => { lastTouch = e.touches[0]; });
+renderer.domElement.addEventListener('touchmove', e => {
+  if (!lastTouch) return;
+  const t = e.touches[0];
+  rotY += (t.clientX - lastTouch.clientX) * 0.006;
+  rotX += (t.clientY - lastTouch.clientY) * 0.006;
+  lastTouch = t;
+  e.preventDefault();
+}, {passive:false});
+
+const videoEl = document.getElementById('camera-feed');
+const arToggleBtn = document.getElementById('ar-toggle');
+const gesturesToggleBtn = document.getElementById('gestures-toggle');
+const gestureStateEl = document.getElementById('gesture-state');
+
+// ── raycaster for click ────────────────────────────────────────────────────
+const raycaster = new THREE.Raycaster();
+const mouse2d   = new THREE.Vector2();
+
+renderer.domElement.addEventListener('click', e => {
+  if (!graph) return;
+  mouse2d.x =  (e.clientX / innerWidth)  * 2 - 1;
+  mouse2d.y = -(e.clientY / innerHeight) * 2 + 1;
+  raycaster.setFromCamera(mouse2d, camera);
+  const hits = raycaster.intersectObjects(nodeObjects);
+  if (hits.length) {
+    selectNode(hits[0].object.userData.idx);
+  } else {
+    deselectNode();
+  }
+});
+
+// ── colour palette for nodes ───────────────────────────────────────────────
+const PALETTE = [
+  0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff,
+  0xffffff, 0xffffff, 0xffffff, 0xffffff, 0xffffff,
+];
+
+// ── build scene from graph data ────────────────────────────────────────────
+function buildScene(g) {
+  // clear previous
+  while (pivot.children.length) pivot.remove(pivot.children[0]);
+  nodeObjects.length = 0;
+  edgeObjects.length = 0;
+  labelSprites.length = 0;
+  edgeMeta.length = 0;
+  dynamicLabels.length = 0;
+  restPositions.length = 0;
+  velocities.length = 0;
+
+  const topo = currentTopo;
+  const N = g.nodes.length;
+
+  // nodes
+  g.nodes.forEach((node, i) => {
+    const [x, y, z] = node.coords[topo];
+    const col = PALETTE[i % PALETTE.length];
+
+    const geo  = new THREE.SphereGeometry(0.014, 14, 14);
+    const mat  = new THREE.MeshPhongMaterial({
+      color: col, emissive: col, emissiveIntensity: 0.22, shininess: 90,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, y, z);
+    mesh.userData = { idx: i, baseColor: col };
+    pivot.add(mesh);
+    nodeObjects.push(mesh);
+    restPositions.push(new THREE.Vector3(x, y, z));
+    velocities.push(new THREE.Vector3(0, 0, 0));
+
+    // label sprite
+    const sprite = makeTextSprite(node.title, 0x5ff2bf, 8);
+    sprite.position.set(x, y + 0.036, z);
+    sprite.userData.nodeIdx = i;
+    pivot.add(sprite);
+    labelSprites.push(sprite);
+  });
+
+  // edges
+  g.edges.forEach((edge, k) => {
+    const src = g.nodes[edge.source].coords[topo];
+    const tgt = g.nodes[edge.target].coords[topo];
+    const pts = [
+      new THREE.Vector3(...src),
+      new THREE.Vector3(...tgt),
+    ];
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    const mat = new THREE.LineBasicMaterial({
+      color: 0xffffff, transparent: true, opacity: 0.34, linewidth: 1
+    });
+    const line = new THREE.Line(geo, mat);
+    line.userData = { edgeIdx: k };
+    pivot.add(line);
+    edgeObjects.push(line);
+    edgeMeta.push({ source: edge.source, target: edge.target });
+
+    // mid-point label
+    if (edge.label) {
+      const mid = [
+        (src[0]+tgt[0])/2,
+        (src[1]+tgt[1])/2,
+        (src[2]+tgt[2])/2,
+      ];
+      const lSprite = makeTextSprite(edge.label, 0xffffff, 6);
+      lSprite.position.set(...mid);
+      lSprite.scale.multiplyScalar(0.55);
+      lSprite.userData.edgeLabel = true;
+      lSprite.userData.source = edge.source;
+      lSprite.userData.target = edge.target;
+      pivot.add(lSprite);
+      dynamicLabels.push(lSprite);
+    }
+  });
+
+  document.getElementById('s-nodes').textContent = N;
+  document.getElementById('s-edges').textContent = g.edges.length;
+  document.getElementById('s-topo').textContent  = topo;
+}
+
+// ── text sprite helper ─────────────────────────────────────────────────────
+function makeTextSprite(text, hexColor = 0xc8f0a0, fontSize = 10) {
+  const canvas  = document.createElement('canvas');
+  const ctx     = canvas.getContext('2d');
+  const font    = `${fontSize * 2}px "Space Mono", monospace`;
+  ctx.font      = font;
+  const w = ctx.measureText(text).width + 20;
+  canvas.width  = w;
+  canvas.height = fontSize * 2 + 12;
+  ctx.font      = font;
+  ctx.fillStyle = '#' + hexColor.toString(16).padStart(6,'0');
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 10, canvas.height / 2);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+  const spr = new THREE.Sprite(mat);
+  spr.scale.set(canvas.width / 800, canvas.height / 800, 1);
+  return spr;
+}
+
+// ── topology transition ────────────────────────────────────────────────────
+let animating = false;
+function switchTopology(topo) {
+  if (!graph || animating) return;
+  currentTopo = topo;
+  animating = true;
+
+  const targets = graph.nodes.map(n => n.coords[topo]);
+
+  let t = 0;
+  const origPositions = nodeObjects.map(m => m.position.clone());
+
+  function step() {
+    t += 0.025;
+    const ease = t < 0.5 ? 2*t*t : -1+(4-2*t)*t; // ease in-out
+    if (t >= 1) { t = 1; animating = false; }
+
+    nodeObjects.forEach((mesh, i) => {
+      const [tx,ty,tz] = targets[i];
+      mesh.position.lerpVectors(origPositions[i], new THREE.Vector3(tx,ty,tz), ease);
+    });
+
+    // rebuild edges (lines) — simpler than morphing
+    edgeObjects.forEach(line => pivot.remove(line));
+    edgeObjects.length = 0;
+    graph.edges.forEach(edge => {
+      const src = nodeObjects[edge.source].position;
+      const tgt = nodeObjects[edge.target].position;
+      const geo = new THREE.BufferGeometry().setFromPoints([src.clone(), tgt.clone()]);
+      const mat = new THREE.LineBasicMaterial({
+        color: 0xffffff, transparent: true, opacity: 0.34
+      });
+      const line = new THREE.Line(geo, mat);
+      pivot.add(line);
+      edgeObjects.push(line);
+    });
+
+    // update sprite positions
+    labelSprites.forEach((s, i) => {
+      if (s.userData.nodeIdx !== undefined) {
+        const m = nodeObjects[s.userData.nodeIdx];
+        s.position.set(m.position.x, m.position.y + 0.048, m.position.z);
+      }
+    });
+
+    if (t < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+  document.getElementById('s-topo').textContent = topo;
+  updateTopologyCard(topo);
+}
+
+// ── node selection ─────────────────────────────────────────────────────────
+function selectNode(idx) {
+  selectedNode = idx;
+  const node = graph.nodes[idx];
+  const panel = document.getElementById('info-panel');
+
+  document.getElementById('info-title').textContent = node.title;
+  document.getElementById('info-body').textContent  = node.body.slice(0, 280) + '…';
+
+  // connections
+  const conns = graph.edges
+    .filter(e => e.source === idx || e.target === idx)
+    .map(e => {
+      const other = e.source === idx ? e.target : e.source;
+      return { title: graph.nodes[other].title, label: e.label, sim: e.similarity };
+    });
+
+  const list = document.getElementById('conn-list');
+  list.innerHTML = conns.slice(0,6).map(c =>
+    `<div class="conn-item">
+      <span>${c.title}</span>
+      <span class="conn-label">${c.label}</span>
+    </div>`
+  ).join('');
+
+  panel.classList.add('visible');
+
+  // highlight
+  nodeObjects.forEach((m, i) => {
+    const isConn = conns.some(c => graph.nodes.indexOf(graph.nodes.find(n => n.title===c.title)) >= 0);
+    m.material.emissiveIntensity = i === idx ? 1.2 : 0.15;
+    m.material.opacity = 1;
+  });
+
+  edgeObjects.forEach((line, k) => {
+    const e = graph.edges[k];
+    if (!e) return;
+    const connected = e.source === idx || e.target === idx;
+    line.material.opacity = connected ? 0.65 : 0.06;
+    line.material.color.setHex(connected ? 0xc8f0a0 : 0x404040);
+  });
+}
+
+function deselectNode() {
+  selectedNode = null;
+  document.getElementById('info-panel').classList.remove('visible');
+  nodeObjects.forEach(m => { m.material.emissiveIntensity = 0.4; });
+  edgeObjects.forEach(l => { l.material.opacity = 0.18; l.material.color.setHex(0xc8f0a0); });
+}
+
+function updateTopologyCard(topo) {
+  const modeName = document.getElementById('mode-name');
+  const modeDesc = document.getElementById('mode-desc');
+  const modeGlyph = document.getElementById('mode-glyph');
+  const conf = TOPOLOGY_COPY[topo] || TOPOLOGY_COPY.distributed;
+  modeName.textContent = `mode: ${topo}`;
+  modeDesc.textContent = conf.desc;
+  modeGlyph.textContent = conf.glyph;
+}
+
+function focusNode(idx) {
+  selectNode(idx);
+  const m = nodeObjects[idx];
+  if (!m) return;
+  const target = m.position.clone();
+  rotY = Math.atan2(target.x, target.z);
+  rotX = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, -target.y * 0.8));
+  zoom = 2.0;
+}
+
+function resetOverview() {
+  deselectNode();
+  rotX = 0.1;
+  rotY = 0;
+  zoom = 3.5;
+}
+
+function ndcToWorld(nx, ny, depth = 3.5) {
+  const v = new THREE.Vector3(nx * 2 - 1, -(ny * 2 - 1), 0.5);
+  v.unproject(camera);
+  const dir = v.sub(camera.position).normalize();
+  return camera.position.clone().add(dir.multiplyScalar(depth));
+}
+
+function worldFromScreen(nx, ny) {
+  mouse2d.x = nx * 2 - 1;
+  mouse2d.y = -(ny * 2 - 1);
+  raycaster.setFromCamera(mouse2d, camera);
+  const hits = raycaster.intersectObjects(nodeObjects);
+  return hits.length ? hits[0].object.userData.idx : null;
+}
+
+function setGestureState(text) {
+  gestureStateEl.textContent = `gesture: ${text}`;
+}
+
+function dist2(a, b) {
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+function isPinch(hand) {
+  return dist2(hand[4], hand[8]) < 0.05;
+}
+
+function isOpenPalm(hand) {
+  return (
+    hand[8].y < hand[6].y &&
+    hand[12].y < hand[10].y &&
+    hand[16].y < hand[14].y &&
+    hand[20].y < hand[18].y
+  );
+}
+
+function isClosedFist(hand) {
+  return (
+    hand[8].y > hand[6].y &&
+    hand[12].y > hand[10].y &&
+    hand[16].y > hand[14].y &&
+    hand[20].y > hand[18].y
+  );
+}
+
+function updateStringPhysics(dt) {
+  if (!graph || !nodeObjects.length) return;
+  const k = 16.0;
+  const damping = 0.85;
+  const maxDt = Math.min(dt, 0.033);
+
+  nodeObjects.forEach((node, i) => {
+    if (i === grabbedNodeIdx) return;
+    const rest = restPositions[i];
+    const pos = node.position;
+    const vel = velocities[i];
+    const force = rest.clone().sub(pos).multiplyScalar(k);
+    vel.add(force.multiplyScalar(maxDt));
+    vel.multiplyScalar(damping);
+    pos.add(vel.clone().multiplyScalar(maxDt));
+  });
+
+  if (grabbedNodeIdx !== null) {
+    const nudge = 0.09;
+    graph.edges.forEach((e) => {
+      if (e.source === grabbedNodeIdx || e.target === grabbedNodeIdx) {
+        const otherIdx = e.source === grabbedNodeIdx ? e.target : e.source;
+        const other = nodeObjects[otherIdx];
+        const grabbed = nodeObjects[grabbedNodeIdx];
+        const pull = grabbed.position.clone().sub(other.position).multiplyScalar(nudge * maxDt);
+        velocities[otherIdx].add(pull);
+      }
+    });
+  }
+}
+
+function syncDynamicGeometry() {
+  edgeObjects.forEach((line, i) => {
+    const meta = edgeMeta[i];
+    if (!meta) return;
+    const src = nodeObjects[meta.source]?.position;
+    const tgt = nodeObjects[meta.target]?.position;
+    if (!src || !tgt) return;
+    const arr = line.geometry.attributes.position.array;
+    arr[0] = src.x; arr[1] = src.y; arr[2] = src.z;
+    arr[3] = tgt.x; arr[4] = tgt.y; arr[5] = tgt.z;
+    line.geometry.attributes.position.needsUpdate = true;
+  });
+
+  labelSprites.forEach((s) => {
+    if (s.userData.nodeIdx !== undefined) {
+      const m = nodeObjects[s.userData.nodeIdx];
+      if (m) s.position.set(m.position.x, m.position.y + 0.048, m.position.z);
+    }
+  });
+
+  dynamicLabels.forEach((s) => {
+    const src = nodeObjects[s.userData.source]?.position;
+    const tgt = nodeObjects[s.userData.target]?.position;
+    if (!src || !tgt) return;
+    s.position.set(
+      (src.x + tgt.x) / 2,
+      (src.y + tgt.y) / 2,
+      (src.z + tgt.z) / 2
+    );
+  });
+}
+
+function handleGestures(dt) {
+  if (!gesturesEnabled || !latestHands.length) {
+    prevWrist = null;
+    prevTwoHandDist = null;
+    setGestureState('idle');
+    return;
+  }
+
+  if (latestHands.length >= 2) {
+    const h0 = latestHands[0];
+    const h1 = latestHands[1];
+    const d = dist2(h0[8], h1[8]);
+    if (prevTwoHandDist !== null) {
+      zoom = Math.max(1.2, Math.min(8, zoom + (prevTwoHandDist - d) * 12));
+    }
+    prevTwoHandDist = d;
+    prevWrist = null;
+    grabbedNodeIdx = null;
+    graphTurnPrev = null;
+    setGestureState('two-hand zoom');
+    return;
+  }
+
+  prevTwoHandDist = null;
+  const hand = latestHands[0];
+  const wrist = hand[0];
+  const pinch = isPinch(hand);
+  const fist = isClosedFist(hand);
+
+  if (isOpenPalm(hand)) {
+    if (!openPalmSince) openPalmSince = performance.now();
+    if (performance.now() - openPalmSince > 900) {
+      resetOverview();
+      openPalmSince = 0;
+      setGestureState('overview reset');
+    } else {
+      setGestureState('open palm hold');
+    }
+  } else {
+    openPalmSince = 0;
+  }
+
+  if (fist) {
+    if (graphTurnPrev) {
+      rotY += (wrist.x - graphTurnPrev.x) * 6.0;
+      rotX += (wrist.y - graphTurnPrev.y) * 5.2;
+      rotX = Math.max(-Math.PI/2, Math.min(Math.PI/2, rotX));
+    }
+    graphTurnPrev = { x: wrist.x, y: wrist.y };
+    prevWrist = null;
+    grabbedNodeIdx = null;
+    setGestureState('fist turn graph');
+    return;
+  }
+  graphTurnPrev = null;
+
+  if (pinch) {
+    const idxTip = hand[8];
+    if (grabbedNodeIdx === null) {
+      const hit = worldFromScreen(idxTip.x, idxTip.y);
+      if (hit !== null) {
+        grabbedNodeIdx = hit;
+        grabDepth = Math.max(1.4, camera.position.distanceTo(nodeObjects[hit].position));
+      }
+    }
+
+    if (grabbedNodeIdx !== null) {
+      const world = ndcToWorld(idxTip.x, idxTip.y, grabDepth);
+      nodeObjects[grabbedNodeIdx].position.copy(world);
+      velocities[grabbedNodeIdx].set(0, 0, 0);
+      setGestureState('pinch pull node');
+      return;
+    }
+
+    if (prevWrist) {
+      rotY += (wrist.x - prevWrist.x) * 4.2;
+      rotX += (wrist.y - prevWrist.y) * 4.2;
+      rotX = Math.max(-Math.PI/2, Math.min(Math.PI/2, rotX));
+    }
+    prevWrist = { x: wrist.x, y: wrist.y };
+    setGestureState('pinch rotate');
+  } else {
+    prevWrist = { x: wrist.x, y: wrist.y };
+    grabbedNodeIdx = null;
+  }
+
+  // pointing gesture to focus nearest node
+  const indexTip = hand[8];
+  const indexPip = hand[6];
+  const thumbTip = hand[4];
+  const indexExtended = indexTip.y < indexPip.y - 0.03;
+  const thumbAway = dist2(indexTip, thumbTip) > 0.08;
+  if (indexExtended && thumbAway && performance.now() - lastPointingSelect > 700) {
+    const hitIdx = worldFromScreen(indexTip.x, indexTip.y);
+    if (hitIdx !== null) {
+      focusNode(hitIdx);
+      lastPointingSelect = performance.now();
+      setGestureState('focus node');
+    }
+  }
+}
+
+async function startCameraFeed() {
+  if (videoEl.srcObject) return true;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false,
+    });
+    videoEl.srcObject = stream;
+    await videoEl.play();
+    return true;
+  } catch (err) {
+    console.error('Camera permission denied or unavailable:', err);
+    setGestureState('camera denied');
+    return false;
+  }
+}
+
+function stopCameraFeed() {
+  const stream = videoEl.srcObject;
+  if (!stream) return;
+  stream.getTracks().forEach(t => t.stop());
+  videoEl.srcObject = null;
+}
+
+async function ensureHandTracking() {
+  if (handDetector) return true;
+  handDetector = new Hands({
+    locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`,
+  });
+  handDetector.setOptions({
+    maxNumHands: 2,
+    modelComplexity: 1,
+    minDetectionConfidence: 0.6,
+    minTrackingConfidence: 0.55,
+  });
+  handDetector.onResults(results => {
+    latestHands = results.multiHandLandmarks || [];
+  });
+
+  handCamera = new Camera(videoEl, {
+    onFrame: async () => {
+      if (gesturesEnabled) {
+        await handDetector.send({ image: videoEl });
+      }
+    },
+    width: 1280,
+    height: 720,
+  });
+  await handCamera.start();
+  return true;
+}
+
+async function toggleArMode() {
+  if (!arEnabled) {
+    const ok = await startCameraFeed();
+    if (!ok) return;
+    arEnabled = true;
+    videoEl.style.display = 'block';
+    renderer.setClearColor(0x000000, 0);
+    arToggleBtn.classList.add('active');
+    arToggleBtn.textContent = 'stop ar';
+    document.getElementById('hint').textContent = 'ar mode: pinch rotate · two-hands zoom · open palm hold resets';
+  } else {
+    arEnabled = false;
+    gesturesEnabled = false;
+    latestHands = [];
+    stopCameraFeed();
+    videoEl.style.display = 'none';
+    renderer.setClearColor(0x080810, 1);
+    arToggleBtn.classList.remove('active');
+    arToggleBtn.textContent = 'start ar';
+    gesturesToggleBtn.classList.remove('active');
+    gesturesToggleBtn.textContent = 'enable gestures';
+    setGestureState('idle');
+    document.getElementById('hint').textContent = 'drag to rotate · scroll to zoom · click node to inspect';
+  }
+}
+
+async function toggleGestures() {
+  if (!arEnabled) {
+    setGestureState('start ar first');
+    return;
+  }
+  if (!gesturesEnabled) {
+    const ok = await ensureHandTracking();
+    if (!ok) return;
+    gesturesEnabled = true;
+    gesturesToggleBtn.classList.add('active');
+    gesturesToggleBtn.textContent = 'disable gestures';
+    setGestureState('tracking hands');
+  } else {
+    gesturesEnabled = false;
+    latestHands = [];
+    gesturesToggleBtn.classList.remove('active');
+    gesturesToggleBtn.textContent = 'enable gestures';
+    setGestureState('idle');
+  }
+}
+
+// ── topology buttons ───────────────────────────────────────────────────────
+document.querySelectorAll('.topo-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.topo-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    switchTopology(btn.dataset.topo);
+  });
+});
+
+// ── render loop ────────────────────────────────────────────────────────────
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  const dt = clock.getDelta();
+
+  // auto-rotate when idle
+  if (!isDragging && selectedNode === null) {
+    rotY += 0.001;
+  }
+
+  handleGestures(dt);
+  updateStringPhysics(dt);
+  syncDynamicGeometry();
+
+  pivot.rotation.x = rotX;
+  pivot.rotation.y = rotY;
+  camera.position.z = zoom;
+
+  // pulse selected node
+  if (selectedNode !== null) {
+    const m = nodeObjects[selectedNode];
+    if (m) m.scale.setScalar(1 + Math.sin(t * 4) * 0.12);
+  }
+
+  renderer.render(scene, camera);
+}
+animate();
+
+// ── resize ─────────────────────────────────────────────────────────────────
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ── load data ──────────────────────────────────────────────────────────────
+async function loadGraph() {
+  try {
+    const resp = await fetch('graph.json');
+    if (!resp.ok) throw new Error('not found');
+    graph = await resp.json();
+
+    if (!graph.nodes || graph.nodes.length === 0) throw new Error('empty');
+
+    buildScene(graph);
+    updateTopologyCard(currentTopo);
+
+    const loading = document.getElementById('loading');
+    loading.classList.add('hidden');
+    setTimeout(() => loading.style.display = 'none', 700);
+
+  } catch (e) {
+    // Show demo mode with synthetic data if no graph.json
+    console.warn('graph.json not found — running demo mode:', e.message);
+    graph = generateDemoGraph();
+    buildScene(graph);
+    updateTopologyCard(currentTopo);
+    const loading = document.getElementById('loading');
+    loading.classList.add('hidden');
+    setTimeout(() => loading.style.display = 'none', 700);
+
+    // small notice
+    const hint = document.getElementById('hint');
+    hint.textContent = 'demo mode — run python pipeline to load your own notes';
+    hint.style.color = 'rgba(200,240,160,0.35)';
+  }
+}
+
+// ── demo graph (runs without graph.json) ───────────────────────────────────
+function generateDemoGraph() {
+  const titles = [
+    'Consciousness','Memory','Creativity','Learning','Attention',
+    'Dreaming','Perception','Identity','Philosophy of Mind','Play'
+  ];
+  const bodies = titles.map(t => `This is a sample note about ${t}. Run the Python pipeline to load your real Obsidian vault.`);
+
+  function rand(s) {
+    let x = Math.sin(s+1)*10000; return x - Math.floor(x);
+  }
+
+  const nodes = titles.map((title, i) => {
+    const phi   = Math.acos(2*rand(i*3)-1);
+    const theta = 2*Math.PI*rand(i*7+1);
+    const r = 0.5 + rand(i*13)*0.5;
+    const x = r*Math.sin(phi)*Math.cos(theta);
+    const y = r*Math.sin(phi)*Math.sin(theta);
+    const z = r*Math.cos(phi);
+
+    const side = Math.ceil(titles.length**(1/3));
+    const gx = (i % side)/side*2-1;
+    const gy = ((i/side|0) % side)/side*2-1;
+    const gz = (i/(side*side)|0)/side*2-1;
+
+    return {
+      id: title.toLowerCase().replace(/ /g,'_'),
+      title, body: bodies[i],
+      coords: {
+        distributed: [x,y,z],
+        radial: [(0.4+rand(i*5)*0.6)*x, (0.4+rand(i*5)*0.6)*y, (0.4+rand(i*5)*0.6)*z],
+        grid:   [gx, gy, gz],
+      }
+    };
+  });
+
+  const edges = [
+    {source:0,target:1,similarity:0.82,label:'temporal continuity'},
+    {source:0,target:4,similarity:0.78,label:'selective awareness'},
+    {source:0,target:6,similarity:0.71,label:'constructed reality'},
+    {source:0,target:8,similarity:0.90,label:'hard problem'},
+    {source:1,target:2,similarity:0.65,label:'pattern retrieval'},
+    {source:1,target:3,similarity:0.72,label:'encoding strategies'},
+    {source:1,target:5,similarity:0.69,label:'consolidation'},
+    {source:2,target:9,similarity:0.60,label:'intrinsic motivation'},
+    {source:2,target:3,similarity:0.75,label:'desirable difficulties'},
+    {source:3,target:4,similarity:0.68,label:'cognitive load'},
+    {source:4,target:5,similarity:0.55,label:'default mode'},
+    {source:5,target:0,similarity:0.63,label:'REM awareness'},
+    {source:6,target:8,similarity:0.80,label:'predictive processing'},
+    {source:7,target:8,similarity:0.77,label:'personal identity'},
+    {source:7,target:1,similarity:0.64,label:'memory & self'},
+    {source:9,target:3,similarity:0.58,label:'embodied learning'},
+  ];
+
+  return {nodes, edges};
+}
+
+loadGraph();
+arToggleBtn.addEventListener('click', toggleArMode);
+gesturesToggleBtn.addEventListener('click', toggleGestures);
+</script>
+</body>
+</html>

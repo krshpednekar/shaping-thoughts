@@ -1,0 +1,364 @@
+{
+  "nodes": [
+    {
+      "id": "attention",
+      "title": "Attention",
+      "body": "# Attention\n\nAttention is the selective focus of cognitive resources. It is limited \u2014 we cannot fully attend to two things at once.\n\nDeep focus (similar to flow) requires eliminating interruptions and building mental momentum.\n\nMindfulness practices train attention directly, improving both sustained focus and flexibility.\n\nRelated topics: [[consciousness]], [[memory]], [[creativity]], [[dreaming]]",
+      "coords": {
+        "distributed": [
+          0.2925264835357666,
+          -0.43097513914108276,
+          -0.32529693841934204
+        ],
+        "radial": [
+          0.14290296618525464,
+          -0.21053692298541363,
+          -0.1589117563784693
+        ],
+        "grid": [
+          -1.0,
+          -1.0,
+          -1.0
+        ]
+      }
+    },
+    {
+      "id": "consciousness",
+      "title": "Consciousness",
+      "body": "# Consciousness\n\nConsciousness is the subjective experience of being aware. It involves qualia \u2014 the raw feels of sensory experience.\n\nThe hard problem of consciousness asks why physical processes give rise to subjective experience at all. This connects deeply to questions of identity and the self.\n\nRelated topics: [[perception]], [[philosophy of mind]], [[attention]], [[dreaming]]\n",
+      "coords": {
+        "distributed": [
+          -0.6746886372566223,
+          -1.0,
+          -0.2000691294670105
+        ],
+        "radial": [
+          -0.2041506507240465,
+          -0.3025849843183241,
+          -0.06053791435148655
+        ],
+        "grid": [
+          -0.33333333333333337,
+          -1.0,
+          -1.0
+        ]
+      }
+    },
+    {
+      "id": "creativity",
+      "title": "Creativity",
+      "body": "# Creativity\n\nCreativity is the ability to produce novel and valuable ideas. It involves making unexpected connections between distant concepts.\n\nDivergent thinking allows exploration of many possible solutions. Convergent thinking narrows to the best one.\n\nFlow states \u2014 deep absorption in a task \u2014 are strongly linked to creative output. Sleep and dreaming also consolidate creative connections.\n\nR",
+      "coords": {
+        "distributed": [
+          0.420712947845459,
+          -0.06437098979949951,
+          1.0
+        ],
+        "radial": [
+          0.17032849728417243,
+          -0.02606103286669238,
+          0.40485679638464367
+        ],
+        "grid": [
+          0.33333333333333326,
+          -1.0,
+          -1.0
+        ]
+      }
+    },
+    {
+      "id": "dreaming",
+      "title": "Dreaming",
+      "body": "# Dreaming\n\nDreams occur primarily during REM sleep. They may serve to process emotional memories and make creative connections.\n\nLucid dreaming \u2014 awareness within a dream \u2014 sits at the intersection of consciousness and unconscious processing.\n\nMany creative breakthroughs have been attributed to dreams: Kekul\u00e9's benzene ring, Mendeleev's periodic table.\n\nRelated topics: [[consciousness]], [[memory",
+      "coords": {
+        "distributed": [
+          -0.21888214349746704,
+          0.6236729621887207,
+          0.6000989675521851
+        ],
+        "radial": [
+          -0.12504099014166237,
+          0.35628618886201485,
+          0.3428190519947416
+        ],
+        "grid": [
+          -1.0,
+          -0.33333333333333337,
+          -1.0
+        ]
+      }
+    },
+    {
+      "id": "identity",
+      "title": "Identity",
+      "body": "# Identity\n\nIdentity is the sense of continuity and sameness across time. The ship of Theseus asks: if every part is replaced, is it the same ship?\n\nPersonal identity is tied to memory \u2014 Locke argued we are the psychological continuity of our memories.\n\nSocial identity theory shows we define ourselves through group membership, often in contrast to outgroups.\n\nRelated topics: [[consciousness]], [[p",
+      "coords": {
+        "distributed": [
+          -0.6143805980682373,
+          -0.9812424182891846,
+          0.7403926849365234
+        ],
+        "radial": [
+          -0.25930393967202947,
+          -0.4141407226004805,
+          0.31248828578766963
+        ],
+        "grid": [
+          -0.33333333333333337,
+          -0.33333333333333337,
+          -1.0
+        ]
+      }
+    },
+    {
+      "id": "learning",
+      "title": "Learning",
+      "body": "# Learning\n\nLearning is the process of acquiring new knowledge or skills. Spaced repetition and interleaving dramatically improve retention.\n\nDesirable difficulties \u2014 challenges that feel hard but improve long-term memory \u2014 are underused in education.\n\nEmbodied learning suggests the body and environment shape cognition, not just the brain.\n\nRelated topics: [[memory]], [[creativity]], [[attention]]",
+      "coords": {
+        "distributed": [
+          0.9497880935668945,
+          0.2846083641052246,
+          -0.19297760725021362
+        ],
+        "radial": [
+          0.6111779609068888,
+          0.18314228279871075,
+          -0.12417892072720942
+        ],
+        "grid": [
+          0.33333333333333326,
+          -0.33333333333333337,
+          -1.0
+        ]
+      }
+    },
+    {
+      "id": "memory",
+      "title": "Memory",
+      "body": "# Memory\n\nMemory is the process of encoding, storing, and retrieving information. There are multiple systems: episodic, semantic, procedural, and working memory.\n\nThe hippocampus plays a central role in forming new declarative memories. Sleep is critical for memory consolidation.\n\nForgetting is not failure \u2014 it is an active process that prioritizes important information.\n\nRelated topics: [[learnin",
+      "coords": {
+        "distributed": [
+          0.3808358907699585,
+          1.0,
+          0.13022124767303467
+        ],
+        "radial": [
+          0.2543715336259039,
+          0.6679295197509507,
+          0.08697861533773643
+        ],
+        "grid": [
+          -1.0,
+          0.33333333333333326,
+          -1.0
+        ]
+      }
+    },
+    {
+      "id": "perception",
+      "title": "Perception",
+      "body": "# Perception\n\nPerception is the brain's construction of a model of the world from sensory input. We do not see reality directly \u2014 we see a prediction corrected by data.\n\nPredictive processing suggests the brain is constantly generating top-down predictions, with sensory signals only updating errors.\n\nIllusions reveal the mechanisms of perception \u2014 they are not failures but exposures of the machine",
+      "coords": {
+        "distributed": [
+          -0.4779393672943115,
+          -0.06408482789993286,
+          -1.0
+        ],
+        "radial": [
+          -0.3400953047349632,
+          -0.045601912219325816,
+          -0.7115867124245459
+        ],
+        "grid": [
+          -0.33333333333333337,
+          0.33333333333333326,
+          -1.0
+        ]
+      }
+    },
+    {
+      "id": "philosophy_of_mind",
+      "title": "Philosophy Of Mind",
+      "body": "# Philosophy of Mind\n\nPhilosophy of mind explores the nature of mental phenomena: consciousness, intentionality, qualia, and the self.\n\nDualism holds that mind and body are distinct substances. Physicalism argues mental states are entirely physical.\n\nFunctionalism defines mental states by their causal roles rather than their physical substrate \u2014 opening the door to machine minds.\n\nRelated topics: ",
+      "coords": {
+        "distributed": [
+          -1.0,
+          -0.02276611328125,
+          -0.007707476615905762
+        ],
+        "radial": [
+          -0.8597516961017719,
+          -0.019573204507199616,
+          -0.006626516086564762
+        ],
+        "grid": [
+          0.33333333333333326,
+          0.33333333333333326,
+          -1.0
+        ]
+      }
+    },
+    {
+      "id": "play",
+      "title": "Play",
+      "body": "# Play\n\nPlay is intrinsically motivated activity done for its own sake. It is essential for learning, creativity, and wellbeing across the lifespan.\n\nAnimals that play more tend to have larger prefrontal cortices. Play trains flexible, adaptive behavior.\n\nDeep play \u2014 where stakes feel real \u2014 blurs the line between play and serious engagement.\n\nRelated topics: [[creativity]], [[learning]], [[attent",
+      "coords": {
+        "distributed": [
+          1.0,
+          -0.5384008288383484,
+          0.5097955465316772
+        ],
+        "radial": [
+          0.7470501389894666,
+          -0.40221241401573216,
+          0.38084283352513804
+        ],
+        "grid": [
+          -1.0,
+          -1.0,
+          -0.33333333333333337
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": 1,
+      "target": 8,
+      "similarity": 0.65,
+      "label": "mind & consciousness & physical"
+    },
+    {
+      "source": 2,
+      "target": 3,
+      "similarity": 0.644,
+      "label": "creative & connections & creativity"
+    },
+    {
+      "source": 1,
+      "target": 7,
+      "similarity": 0.587,
+      "label": "perception & consciousness & sensory"
+    },
+    {
+      "source": 0,
+      "target": 2,
+      "similarity": 0.55,
+      "label": "creativity & topics & memory"
+    },
+    {
+      "source": 7,
+      "target": 8,
+      "similarity": 0.526,
+      "label": "perception & consciousness & topics"
+    },
+    {
+      "source": 5,
+      "target": 6,
+      "similarity": 0.524,
+      "label": "memory & learning & process"
+    },
+    {
+      "source": 3,
+      "target": 6,
+      "similarity": 0.523,
+      "label": "memory & process & consciousness"
+    },
+    {
+      "source": 1,
+      "target": 4,
+      "similarity": 0.522,
+      "label": "identity & consciousness & asks"
+    },
+    {
+      "source": 2,
+      "target": 6,
+      "similarity": 0.514,
+      "label": "memory & sleep & topics"
+    },
+    {
+      "source": 0,
+      "target": 6,
+      "similarity": 0.492,
+      "label": "memory & attention & topics"
+    },
+    {
+      "source": 1,
+      "target": 3,
+      "similarity": 0.48,
+      "label": "consciousness & dreaming & attention"
+    },
+    {
+      "source": 2,
+      "target": 5,
+      "similarity": 0.455,
+      "label": "learning & creativity & memory"
+    },
+    {
+      "source": 5,
+      "target": 9,
+      "similarity": 0.452,
+      "label": "play & learning & creativity"
+    },
+    {
+      "source": 4,
+      "target": 6,
+      "similarity": 1.0,
+      "label": "memory & topics & consciousness"
+    },
+    {
+      "source": 0,
+      "target": 5,
+      "similarity": 1.0,
+      "label": "attention & memory & creativity"
+    },
+    {
+      "source": 1,
+      "target": 6,
+      "similarity": 1.0,
+      "label": "consciousness & attention & topics"
+    },
+    {
+      "source": 4,
+      "target": 8,
+      "similarity": 1.0,
+      "label": "identity & consciousness & topics"
+    },
+    {
+      "source": 0,
+      "target": 1,
+      "similarity": 1.0,
+      "label": "attention & consciousness & topics"
+    },
+    {
+      "source": 0,
+      "target": 7,
+      "similarity": 1.0,
+      "label": "attention & topics & consciousness"
+    },
+    {
+      "source": 1,
+      "target": 2,
+      "similarity": 1.0,
+      "label": "consciousness & involves & topics"
+    },
+    {
+      "source": 0,
+      "target": 3,
+      "similarity": 1.0,
+      "label": "attention & consciousness & dreaming"
+    },
+    {
+      "source": 0,
+      "target": 9,
+      "similarity": 1.0,
+      "label": "attention & creativity & topics"
+    },
+    {
+      "source": 2,
+      "target": 9,
+      "similarity": 1.0,
+      "label": "play & creativity & learning"
+    }
+  ]
+}
