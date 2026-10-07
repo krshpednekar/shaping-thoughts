@@ -475,6 +475,8 @@ let gesturesEnabled = false;
 let handDetector = null;
 let handCamera = null;
 let latestHands = [];
+let smoothedHands = [];
+const SMOOTHING_ALPHA = 0.40; // EMA filter constant for temporal landmark smoothing
 let openPalmSince = 0;
 let prevWrist = null;
 let prevTwoHandDist = null;
@@ -519,6 +521,7 @@ scene.add(pLight);
 // ── orbit-style controls (manual, no OrbitControls dependency) ─────────────
 let isDragging = false, prevMouse = {x:0,y:0};
 let rotX = 0.1, rotY = 0;
+let targetRotX = 0.1, targetRotY = 0;
 let zoom = 3.5;
 const pivot = new THREE.Group();
 scene.add(pivot);
@@ -527,9 +530,9 @@ renderer.domElement.addEventListener('mousedown', e => { isDragging = true; prev
 window.addEventListener('mouseup',   () => isDragging = false);
 window.addEventListener('mousemove', e => {
   if (!isDragging) return;
-  rotY += (e.clientX - prevMouse.x) * 0.005;
-  rotX += (e.clientY - prevMouse.y) * 0.005;
-  rotX  = Math.max(-Math.PI/2, Math.min(Math.PI/2, rotX));
+  targetRotY += (e.clientX - prevMouse.x) * 0.005;
+  targetRotX += (e.clientY - prevMouse.y) * 0.005;
+  targetRotX  = Math.max(-Math.PI/2, Math.min(Math.PI/2, targetRotX));
   prevMouse = {x:e.clientX, y:e.clientY};
 });
 renderer.domElement.addEventListener('wheel', e => {
@@ -542,8 +545,9 @@ renderer.domElement.addEventListener('touchstart', e => { lastTouch = e.touches[
 renderer.domElement.addEventListener('touchmove', e => {
   if (!lastTouch) return;
   const t = e.touches[0];
-  rotY += (t.clientX - lastTouch.clientX) * 0.006;
-  rotX += (t.clientY - lastTouch.clientY) * 0.006;
+  targetRotY += (t.clientX - lastTouch.clientX) * 0.006;
+  targetRotX += (t.clientY - lastTouch.clientY) * 0.006;
+  targetRotX  = Math.max(-Math.PI/2, Math.min(Math.PI/2, targetRotX));
   lastTouch = t;
   e.preventDefault();
 }, {passive:false});
@@ -795,15 +799,15 @@ function focusNode(idx) {
   const m = nodeObjects[idx];
   if (!m) return;
   const target = m.position.clone();
-  rotY = Math.atan2(target.x, target.z);
-  rotX = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, -target.y * 0.8));
+  targetRotY = Math.atan2(target.x, target.z);
+  targetRotX = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, -target.y * 0.8));
   zoom = 2.0;
 }
 
 function resetOverview() {
   deselectNode();
-  rotX = 0.1;
-  rotY = 0;
+  targetRotX = 0.1;
+  targetRotY = 0;
   zoom = 3.5;
 }
 
@@ -832,26 +836,54 @@ function dist2(a, b) {
   return Math.sqrt(dx * dx + dy * dy);
 }
 
+// Distance-adaptive pinch detection (invariant to hand distance from camera)
 function isPinch(hand) {
-  return dist2(hand[4], hand[8]) < 0.05;
+  if (!hand || hand.length < 9) return false;
+  const scale = dist2(hand[0], hand[9]) + 1e-6; // hand scale reference (wrist to middle MCP)
+  const normDist = dist2(hand[4], hand[8]) / scale;
+  return normDist < 0.38;
 }
 
 function isOpenPalm(hand) {
+  if (!hand || hand.length < 21) return false;
+  const scale = dist2(hand[0], hand[9]) + 1e-6;
   return (
-    hand[8].y < hand[6].y &&
-    hand[12].y < hand[10].y &&
-    hand[16].y < hand[14].y &&
-    hand[20].y < hand[18].y
+    (hand[6].y - hand[8].y) / scale > 0.35 &&
+    (hand[10].y - hand[12].y) / scale > 0.35 &&
+    (hand[14].y - hand[16].y) / scale > 0.35 &&
+    (hand[18].y - hand[20].y) / scale > 0.35
   );
 }
 
 function isClosedFist(hand) {
+  if (!hand || hand.length < 21) return false;
+  const scale = dist2(hand[0], hand[9]) + 1e-6;
   return (
-    hand[8].y > hand[6].y &&
-    hand[12].y > hand[10].y &&
-    hand[16].y > hand[14].y &&
-    hand[20].y > hand[18].y
+    (hand[8].y - hand[6].y) / scale > 0.15 &&
+    (hand[12].y - hand[10].y) / scale > 0.15 &&
+    (hand[16].y - hand[14].y) / scale > 0.15 &&
+    (hand[20].y - hand[18].y) / scale > 0.15
   );
+}
+
+// Temporal Exponential Moving Average (EMA) Landmark Filter
+function filterLandmarksEMA(rawHandsList) {
+  if (!rawHandsList || rawHandsList.length === 0) {
+    smoothedHands = [];
+    return [];
+  }
+  smoothedHands = rawHandsList.map((hand, hIdx) => {
+    const prev = smoothedHands[hIdx];
+    if (!prev || prev.length !== hand.length) {
+      return hand.map(pt => ({ x: pt.x, y: pt.y, z: pt.z }));
+    }
+    return hand.map((pt, i) => ({
+      x: SMOOTHING_ALPHA * pt.x + (1 - SMOOTHING_ALPHA) * prev[i].x,
+      y: SMOOTHING_ALPHA * pt.y + (1 - SMOOTHING_ALPHA) * prev[i].y,
+      z: SMOOTHING_ALPHA * pt.z + (1 - SMOOTHING_ALPHA) * prev[i].z
+    }));
+  });
+  return smoothedHands;
 }
 
 function updateStringPhysics(dt) {
@@ -918,16 +950,17 @@ function syncDynamicGeometry() {
 }
 
 function handleGestures(dt) {
-  if (!gesturesEnabled || !latestHands.length) {
+  const activeHands = filterLandmarksEMA(latestHands);
+  if (!gesturesEnabled || !activeHands.length) {
     prevWrist = null;
     prevTwoHandDist = null;
     setGestureState('idle');
     return;
   }
 
-  if (latestHands.length >= 2) {
-    const h0 = latestHands[0];
-    const h1 = latestHands[1];
+  if (activeHands.length >= 2) {
+    const h0 = activeHands[0];
+    const h1 = activeHands[1];
     const d = dist2(h0[8], h1[8]);
     if (prevTwoHandDist !== null) {
       zoom = Math.max(1.2, Math.min(8, zoom + (prevTwoHandDist - d) * 12));
@@ -941,7 +974,7 @@ function handleGestures(dt) {
   }
 
   prevTwoHandDist = null;
-  const hand = latestHands[0];
+  const hand = activeHands[0];
   const wrist = hand[0];
   const pinch = isPinch(hand);
   const fist = isClosedFist(hand);
@@ -961,9 +994,9 @@ function handleGestures(dt) {
 
   if (fist) {
     if (graphTurnPrev) {
-      rotY += (wrist.x - graphTurnPrev.x) * 6.0;
-      rotX += (wrist.y - graphTurnPrev.y) * 5.2;
-      rotX = Math.max(-Math.PI/2, Math.min(Math.PI/2, rotX));
+      targetRotY += (wrist.x - graphTurnPrev.x) * 5.5;
+      targetRotX += (wrist.y - graphTurnPrev.y) * 4.8;
+      targetRotX = Math.max(-Math.PI/2, Math.min(Math.PI/2, targetRotX));
     }
     graphTurnPrev = { x: wrist.x, y: wrist.y };
     prevWrist = null;
@@ -992,9 +1025,9 @@ function handleGestures(dt) {
     }
 
     if (prevWrist) {
-      rotY += (wrist.x - prevWrist.x) * 4.2;
-      rotX += (wrist.y - prevWrist.y) * 4.2;
-      rotX = Math.max(-Math.PI/2, Math.min(Math.PI/2, rotX));
+      targetRotY += (wrist.x - prevWrist.x) * 4.0;
+      targetRotX += (wrist.y - prevWrist.y) * 4.0;
+      targetRotX = Math.max(-Math.PI/2, Math.min(Math.PI/2, targetRotX));
     }
     prevWrist = { x: wrist.x, y: wrist.y };
     setGestureState('pinch rotate');
@@ -1007,8 +1040,9 @@ function handleGestures(dt) {
   const indexTip = hand[8];
   const indexPip = hand[6];
   const thumbTip = hand[4];
-  const indexExtended = indexTip.y < indexPip.y - 0.03;
-  const thumbAway = dist2(indexTip, thumbTip) > 0.08;
+  const scale = dist2(hand[0], hand[9]) + 1e-6;
+  const indexExtended = (indexPip.y - indexTip.y) / scale > 0.30;
+  const thumbAway = dist2(indexTip, thumbTip) / scale > 0.40;
   if (indexExtended && thumbAway && performance.now() - lastPointingSelect > 700) {
     const hitIdx = worldFromScreen(indexTip.x, indexTip.y);
     if (hitIdx !== null) {
@@ -1023,7 +1057,7 @@ async function startCameraFeed() {
   if (videoEl.srcObject) return true;
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60, min: 30 } },
       audio: false,
     });
     videoEl.srcObject = stream;
@@ -1051,8 +1085,8 @@ async function ensureHandTracking() {
   handDetector.setOptions({
     maxNumHands: 2,
     modelComplexity: 1,
-    minDetectionConfidence: 0.6,
-    minTrackingConfidence: 0.55,
+    minDetectionConfidence: 0.70, // Increased confidence threshold to eliminate false ghost hands
+    minTrackingConfidence: 0.70,  // Increased tracking stability
   });
   handDetector.onResults(results => {
     latestHands = results.multiHandLandmarks || [];
@@ -1135,13 +1169,17 @@ function animate() {
   const dt = clock.getDelta();
 
   // auto-rotate when idle
-  if (!isDragging && selectedNode === null) {
-    rotY += 0.001;
+  if (!isDragging && selectedNode === null && !gesturesEnabled) {
+    targetRotY += 0.001;
   }
 
   handleGestures(dt);
   updateStringPhysics(dt);
   syncDynamicGeometry();
+
+  // Smooth LERP rotation interpolation
+  rotX += (targetRotX - rotX) * 0.22;
+  rotY += (targetRotY - rotY) * 0.22;
 
   pivot.rotation.x = rotX;
   pivot.rotation.y = rotY;

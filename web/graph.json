@@ -226,31 +226,31 @@
       "source": 1,
       "target": 8,
       "similarity": 0.65,
-      "label": "mind & consciousness & physical"
+      "label": "consciousness & mind & physical"
     },
     {
       "source": 2,
       "target": 3,
       "similarity": 0.644,
-      "label": "creative & connections & creativity"
+      "label": "creative & connections & consciousness"
     },
     {
       "source": 1,
       "target": 7,
       "similarity": 0.587,
-      "label": "perception & consciousness & sensory"
+      "label": "consciousness & perception & sensory"
     },
     {
       "source": 0,
       "target": 2,
       "similarity": 0.55,
-      "label": "creativity & topics & memory"
+      "label": "creativity & related & consciousness"
     },
     {
       "source": 7,
       "target": 8,
       "similarity": 0.526,
-      "label": "perception & consciousness & topics"
+      "label": "perception & consciousness & related"
     },
     {
       "source": 5,
@@ -268,31 +268,31 @@
       "source": 1,
       "target": 4,
       "similarity": 0.522,
-      "label": "identity & consciousness & asks"
+      "label": "identity & consciousness & related"
     },
     {
       "source": 2,
       "target": 6,
       "similarity": 0.514,
-      "label": "memory & sleep & topics"
+      "label": "memory & related & consciousness"
     },
     {
       "source": 0,
       "target": 6,
       "similarity": 0.492,
-      "label": "memory & attention & topics"
+      "label": "memory & attention & related"
     },
     {
       "source": 1,
       "target": 3,
       "similarity": 0.48,
-      "label": "consciousness & dreaming & attention"
+      "label": "consciousness & dreaming & related"
     },
     {
       "source": 2,
       "target": 5,
       "similarity": 0.455,
-      "label": "learning & creativity & memory"
+      "label": "learning & memory & creativity"
     },
     {
       "source": 5,
@@ -304,43 +304,43 @@
       "source": 4,
       "target": 6,
       "similarity": 1.0,
-      "label": "memory & topics & consciousness"
+      "label": "memory & memories & related"
     },
     {
       "source": 0,
       "target": 5,
       "similarity": 1.0,
-      "label": "attention & memory & creativity"
+      "label": "attention & memory & related"
     },
     {
       "source": 1,
       "target": 6,
       "similarity": 1.0,
-      "label": "consciousness & attention & topics"
+      "label": "consciousness & related & topics"
     },
     {
       "source": 4,
       "target": 8,
       "similarity": 1.0,
-      "label": "identity & consciousness & topics"
+      "label": "identity & consciousness & related"
     },
     {
       "source": 0,
       "target": 1,
       "similarity": 1.0,
-      "label": "attention & consciousness & topics"
+      "label": "consciousness & attention & related"
     },
     {
       "source": 0,
       "target": 7,
       "similarity": 1.0,
-      "label": "attention & topics & consciousness"
+      "label": "attention & related & consciousness"
     },
     {
       "source": 1,
       "target": 2,
       "similarity": 1.0,
-      "label": "consciousness & involves & topics"
+      "label": "consciousness & related & involves"
     },
     {
       "source": 0,
@@ -352,7 +352,7 @@
       "source": 0,
       "target": 9,
       "similarity": 1.0,
-      "label": "attention & creativity & topics"
+      "label": "attention & creativity & related"
     },
     {
       "source": 2,
